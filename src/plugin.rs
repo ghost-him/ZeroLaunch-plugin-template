@@ -67,6 +67,14 @@ impl Plugin for HelloWorldPlugin {
         Ok(())
     }
 
+    /// 退出钩子（默认空实现）：关闭程序、重载、卸载或覆盖安装前收到一次调用，
+    /// 适合保存状态、停止后台任务、释放外部资源。宿主最多等 3 秒，超时或报错只记日志，
+    /// 不会阻塞退出；插件崩溃时不会调用。没有收尾需求时可以删掉本方法。
+    async fn on_shutdown(&self, _ctx: &PluginContext) -> Result<(), PluginError> {
+        tracing::debug!("hello plugin shutting down");
+        Ok(())
+    }
+
     async fn query(&self, ctx: &PluginContext, query: &Query) -> Result<QueryResponse, PluginError> {
         // ctx.locale 携带宿主当前界面语言（如 "zh-Hans"），可按语言生成本地化文本；
         // 主动查询可用 host().get_locale().await（经 HostProxy）。
