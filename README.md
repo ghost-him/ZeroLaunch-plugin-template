@@ -41,10 +41,10 @@ ZeroLaunch 第三方插件的最小骨架：一个 Rust 子进程，通过 stdio
 | 骨架 vs 业务 | `src/main.rs`（十来行启动骨架）在同步集合里，**尽量别改**；确需改动就照常改，同步 PR 人工合并。业务代码一律写 `src/plugin.rs`，追加模块放 `src/plugin/`（同时把 `src/plugin/` 加进 `.github/.templatesyncignore`）。 |
 | manifest 键名 | 宿主 schema 用 camelCase（`panelEntry` / `settingsEntry` / `resultItemEntry`）。写成 snake_case **不报错但被静默忽略**；`package.py` 对这三个键做了预检告警。 |
 | 插件 id | 必须匹配 `[a-z][a-z0-9]*(\.[a-z][a-z0-9_-]*)+\z`（全小写反向域名），写在清单里；代码里的组件 ID（`ComponentCore::new` 第一个参数）与它一致。 |
-| 插件元数据 | 唯一来源是 `manifest.toml` 的 `[plugin]` 段（必填：`id`/`name`/`version`/`description`/`author`/`mode`/`triggerKeywords`/`supportedOs`/`priority`；可选：`hotkey`），宿主读取后构造，插件进程既不声明也不上报。缺字段或取值非法时清单解析失败、插件加载失败，报错里给出具体字段。 |
+| 插件元数据 | 唯一来源是 `manifest.toml` 的 `[plugin]` 段（必填：`id`/`name`/`version`/`description`/`author`/`mode`/`triggerKeywords`/`supportedOs`/`priority`；可选：`hotkey`/`triggerDescription`/`triggerExample`），宿主读取后构造，插件进程既不声明也不上报。`triggerDescription` 与 `triggerKeywords` 互斥（同时声明时说明被丢弃）：无触发词、靠 `match_query` 自定义判定的行内插件用它一句话说明命中条件；`triggerExample` 是一条用户可直接照抄的完整输入（如 `hello world`），设置页照此展示。缺字段或取值非法时清单解析失败、插件加载失败，报错里给出具体字段。 |
 | 插件图标 | 由 `[icon].path` 声明（相对插件目录，随包分发，支持 svg/png/ico/jpg/webp/gif，按扩展名定类型）；文件缺失只在宿主日志告警、不阻断加载。仅 `mode = "panel"` 形态在插件列表/底部栏/搜索栏前缀展示，行内形态声明了也不显示。 |
 | 组件描述符 | 插件进程只声明组件级信息：`Configurable::core()` 的 `ComponentCore`（组件 ID / 名称 / 描述 / 类型 / 优先级），经 `plugin/get_components` 交宿主。组件文案可用 `t_key()` 本地化。 |
-| SDK 版本 | 依赖 `zerolaunch-plugin-sdk-rust = "0.2.4"`、`zerolaunch-plugin-api = "0.2.7"`：清单里的 `mode`/`triggerKeywords`/`supportedOs`/`priority` 由 0.2 起的清单 schema 支持，不要降级。 |
+| SDK 版本 | 依赖 `zerolaunch-plugin-sdk-rust = "0.2.4"`、`zerolaunch-plugin-api = "0.2.8"`：清单里的 `mode`/`triggerKeywords`/`supportedOs`/`priority` 由 0.2 起的清单 schema 支持，不要降级。 |
 | `t_key` 时机 | `t_key()` 依赖握手注入的插件 id；在 `run()` 之前构造组件文案（如 `ComponentCore` 的 name/description）时调用**必须先 `zerolaunch_plugin_sdk_rust::init()`**——骨架 `main()` 已含，业务文件里无需再调。 |
 | 语言包结构 | 键与 `t_key` 路径一致、可带点号（`"booster.name"` ↔ `t_key("booster.name")`）；值只能是字符串或嵌套对象，出现数字/布尔会让宿主拒绝加载整包。 |
 | 面板样式 | 用宿主 CSS 变量（`--bg-primary`、`--text-primary` 等）即自动跟随宿主主题，不要写死颜色。 |
